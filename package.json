@@ -1,0 +1,23 @@
+{
+  "name": "meridian",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "pnpm --filter @meridian/worker types >/dev/null && tsc -b",
+    "backfill": "pnpm --filter @meridian/backtest backfill",
+    "backtest": "pnpm --filter @meridian/backtest backtest",
+    "levels": "pnpm --filter @meridian/backtest levels",
+    "push:calendar": "pnpm --filter @meridian/backtest push:calendar"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}

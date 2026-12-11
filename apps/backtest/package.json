@@ -1,0 +1,20 @@
+{
+  "name": "@meridian/backtest",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "backfill": "tsx src/backfill.ts",
+    "levels": "tsx src/levels.ts",
+    "backtest": "tsx src/backtest.ts",
+    "push:calendar": "tsx src/pushCalendar.ts"
+  },
+  "dependencies": {
+    "@meridian/data": "workspace:*",
+    "@meridian/lake": "workspace:*",
+    "@meridian/quant": "workspace:*"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.0"
+  }
+}

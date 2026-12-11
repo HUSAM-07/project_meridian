@@ -1,0 +1,6 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "composite": true, "emitDeclarationOnly": true, "noEmit": false, "outDir": "dist", "types": [], "lib": ["ES2022"] },
+  "include": ["src", "worker-configuration.d.ts"],
+  "references": [{ "path": "../../packages/data" }]
+}

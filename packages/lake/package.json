@@ -1,0 +1,11 @@
+{
+  "name": "@meridian/lake",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": {
+    "@duckdb/node-api": "2.0.1-r.1",
+    "@meridian/quant": "workspace:*"
+  }
+}

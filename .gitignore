@@ -1,0 +1,11 @@
+node_modules/
+.wrangler/
+dist/
+*.tsbuildinfo
+.dev.vars
+.env
+data/cache/
+data/reports/
+worker-configuration.d.ts
+.DS_Store
+data/lake/

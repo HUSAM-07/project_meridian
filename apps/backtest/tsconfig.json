@@ -1,0 +1,6 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "composite": true, "emitDeclarationOnly": true, "noEmit": false, "outDir": "dist", "types": ["node"] },
+  "include": ["src", "test"],
+  "references": [{ "path": "../../packages/quant" }, { "path": "../../packages/data" }, { "path": "../../packages/lake" }]
+}
