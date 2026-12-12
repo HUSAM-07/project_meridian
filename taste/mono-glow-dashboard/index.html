@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taste · mono terminal dashboard with glowing stream charts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap">
+<style>
+  :root { --canvas: #141414; --canvas-ink: #8a8a8a; --canvas-ink-strong: #ededed; --canvas-panel: rgba(28,28,28,.92); --canvas-line: rgba(255,255,255,.1); }
+  :root {
+    --taste-ground: #0c0c0e;
+    --taste-panel: #141416;
+    --taste-raised: #1c1c1f;
+    --taste-line: #26262a;
+    --taste-ink: #e6ecee;
+    --taste-ink-soft: #9a9ea1;
+    --taste-ink-faint: #6a6d70;
+    --taste-up: #3ccf91;
+    --taste-down: #e5575c;
+    --taste-void: #030203;
+    --taste-mono: "Geist Mono", ui-monospace, monospace;
+    --taste-sans: "Inter", system-ui, sans-serif;
+    --taste-radius: 8px;
+    --taste-ease: cubic-bezier(.2,.8,.2,1);
+  }
+</style>
+<script src="canvas.js"></script>
+</head>
+<body>
+<!--
+TASTE · MONO TERMINAL DASHBOARD WITH GLOWING STREAM CHARTS
+Source:   two reference shots (a dark mono crypto dashboard; a black sales card with glowing stream charts) · captured 2026-12-12
+          source.png is the reference: not committed, remove it before sharing
+Scale:    pieces at the dashboard's design scale ≈ 1.37× the reference pixels; values marked ≈ were read by eye off the image
+Feels:    dense terminal calm: near-black panels, cool off-white ink, one mono face; colour only where the data glows
+Rules:    - One mono for UI and figures (Geist Mono 400, titles 500); units ($ % ×) trail the figure in soft ink #9a9ea1
+          - Ground #0c0c0e, panels #141416 with a 1px #26262a hairline, radius 8; panels 6px apart, padding 16
+          - Ink is cool, never neutral: #e6ecee / #9a9ea1 / #6a6d70; selected = 1px #d8e1e3 outline, never a fill
+          - Data greys in 4 steps #d8e1e3 #7d8083 #46484a #2a2b2e; green #3ccf91 / red #e5575c only on deltas, on 14% tints
+          - Glow only on the hero chart: bands mint #14f8b0 > cyan #15c6cd > blue #3b5bdb > violet #4a2d9e on #030203, 45% blue halo
+          - Figures 26/30 at 400, -0.02em; panel title 15/20 at 500; labels 12/16; axis 11/14, all tabular
+Swaps:    the dashboard's mono, identified by eye → Geist Mono (OFL); the report card's grotesk → Inter (OFL)
+Avoid:    rounded-pill controls, drop shadows, gradients outside the hero chart, colour on non-delta text, weights above 500 in UI
+-->
+
+<!-- Source -->
+<template id="source" data-name="Source · both reference shots, side by side (2440×900)" data-w="720">
+  <style>
+    :host { display: block; background: #2a2a2c; color: #9a9ea1; font: 12px/16px var(--taste-mono); }
+    img { display: block; width: 100%; height: auto; }
+    p { margin: 0; padding: 10px 14px; }
+  </style>
+  <img src="source.png" alt="Reference: a dark monospace crypto dashboard, and a black sales card with glowing stream charts">
+  <p>source.png · left 1200×900 dashboard shot · right 752×564 report shot scaled to 900 high</p>
+</template>
+
+<!-- Palette -->
+<template id="palette" data-name="Palette · near-black, cool greys, glow bands" data-w="680">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 12px/16px var(--taste-mono); }
+    .wrap { padding: 24px; }
+    .strip { display: flex; height: 96px; border-radius: 6px; overflow: hidden; outline: 1px solid var(--taste-line); }
+    h3 { margin: 22px 0 10px; font: 500 12px/16px var(--taste-mono); color: var(--taste-ink-soft); }
+    .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 16px; }
+    .keys i { display: block; height: 28px; border-radius: 4px; margin-bottom: 8px; outline: 1px solid var(--taste-line); }
+    .role { color: var(--taste-ink-faint); }
+  </style>
+  <div class="wrap">
+    <div class="strip">
+      <div style="flex:34;background:#0c0c0e"></div><div style="flex:23;background:#141416"></div><div style="flex:5;background:#26262a"></div><div style="flex:15;background:#d8e1e3"></div><div style="flex:5;background:#7d8083"></div><div style="flex:3;background:#46484a"></div><div style="flex:3;background:#2a2b2e"></div><div style="flex:1;background:#3ccf91"></div><div style="flex:1;background:#e5575c"></div><div style="flex:3;background:#030203"></div><div style="flex:2;background:#4a2d9e"></div><div style="flex:2;background:#3b5bdb"></div><div style="flex:1.5;background:#15c6cd"></div><div style="flex:1.5;background:#14f8b0"></div>
+    </div>
+    <h3>Dashboard</h3>
+    <div class="keys">
+      <div><i style="background:#0c0c0e"></i>#0c0c0e<div class="role">ground ≈ · between panels</div></div>
+      <div><i style="background:#141416"></i>#141416<div class="role">panel · every card</div></div>
+      <div><i style="background:#1c1c1f"></i>#1c1c1f<div class="role">raised · tooltip, input</div></div>
+      <div><i style="background:#26262a"></i>#26262a<div class="role">hairline · borders, grid</div></div>
+      <div><i style="background:#e6ecee"></i>#e6ecee<div class="role">ink · figures, titles</div></div>
+      <div><i style="background:#9a9ea1"></i>#9a9ea1<div class="role">ink soft · labels, units</div></div>
+      <div><i style="background:#6a6d70"></i>#6a6d70<div class="role">ink faint · axis, muted</div></div>
+      <div><i style="background:#d8e1e3"></i>#d8e1e3<div class="role">data 1 · candles, bars</div></div>
+      <div><i style="background:#7d8083"></i>#7d8083<div class="role">data 2 · second series</div></div>
+      <div><i style="background:#46484a"></i>#46484a<div class="role">data 3 · third series</div></div>
+      <div><i style="background:#3ccf91"></i>#3ccf91<div class="role">up · deltas only</div></div>
+      <div><i style="background:#e5575c"></i>#e5575c<div class="role">down · deltas only</div></div>
+    </div>
+    <h3>Hero chart glow</h3>
+    <div class="keys">
+      <div><i style="background:#030203"></i>#030203<div class="role">void · glow card ground</div></div>
+      <div><i style="background:#14f8b0"></i>#14f8b0<div class="role">mint · core band</div></div>
+      <div><i style="background:#15c6cd"></i>#15c6cd<div class="role">cyan · core start</div></div>
+      <div><i style="background:#3b5bdb"></i>#3b5bdb<div class="role">blue · middle band</div></div>
+      <div><i style="background:#4a2d9e"></i>#4a2d9e<div class="role">violet · outer band</div></div>
+      <div><i style="background:#ff2a1a"></i>#ff2a1a<div class="role">alt · red core</div></div>
+      <div><i style="background:#ac22b5"></i>#ac22b5<div class="role">alt · magenta band</div></div>
+      <div><i style="background:#ff9a5c"></i>#ff9a5c<div class="role">alt · peach core ≈</div></div>
+    </div>
+  </div>
+</template>
+
+<!-- Fonts -->
+<template id="fonts" data-name="Fonts · Geist Mono for everything, Inter for report headings" data-w="620">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); }
+    .fam { padding: 24px; display: grid; grid-template-columns: auto 1fr; gap: 6px 24px; align-items: end; border-bottom: 1px solid var(--taste-line); }
+    .fam:last-child { border-bottom: 0; }
+    .aa { font-size: 96px; line-height: .8; letter-spacing: -0.04em; }
+    .set { font-size: 13px; line-height: 20px; color: var(--taste-ink-soft); word-break: break-all; }
+    .weights { grid-column: 1 / -1; margin-top: 18px; }
+    .weights div { display: flex; justify-content: space-between; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--taste-line); font-size: 20px; }
+    .weights span { font: 400 12px/16px var(--taste-mono); color: var(--taste-ink-faint); }
+    .name { grid-column: 1 / -1; margin-top: 10px; font: 12px/16px var(--taste-mono); color: var(--taste-ink-soft); }
+    .mono { font-family: var(--taste-mono); font-variant-numeric: tabular-nums slashed-zero; }
+    .sans { font-family: var(--taste-sans); }
+  </style>
+  <div class="fam mono">
+    <div class="aa">Aa</div>
+    <div class="set">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 $%×.,</div>
+    <div class="weights">
+      <div style="font-weight:500">Yield curve <span>500 · panel titles, selected tab</span></div>
+      <div style="font-weight:400">10Y 4.92% <span>400 · figures, labels, axis, body</span></div>
+    </div>
+    <div class="name">Geist Mono · swap for the dashboard's mono, read by eye</div>
+  </div>
+  <div class="fam sans">
+    <div class="aa" style="font-weight:600">Aa</div>
+    <div class="set">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz</div>
+    <div class="weights">
+      <div style="font-weight:600;letter-spacing:-0.01em">Order flow <span>600 · glow card title</span></div>
+      <div style="font-weight:400;color:#8d8d92">Lit venues <span>400 · table row names</span></div>
+    </div>
+    <div class="name">Inter · swap for the report card's grotesk</div>
+  </div>
+</template>
+
+<!-- Type scale -->
+<template id="type-scale" data-name="Type scale · figure to axis" data-w="680">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-mono); font-variant-numeric: tabular-nums; }
+    .row { display: grid; grid-template-columns: 1fr 250px; align-items: baseline; gap: 20px; padding: 12px 24px; border-top: 1px solid var(--taste-line); }
+    .row:first-child { border-top: 0; padding-top: 24px; }
+    .row:last-child { padding-bottom: 24px; }
+    .label { font-size: 11px; line-height: 14px; color: var(--taste-ink-faint); }
+    .u { color: var(--taste-ink-soft); }
+  </style>
+  <div class="row"><span style="font: 600 34px/38px var(--taste-sans); letter-spacing: -0.02em">$9,640</span><span class="label">glow card figure · Inter 600 · 34/38 · −0.02em</span></div>
+  <div class="row"><span style="font: 400 26px/30px var(--taste-mono); letter-spacing: -0.02em">4.92<span class="u">%</span></span><span class="label">figure · 400 · 26/30 · −0.02em</span></div>
+  <div class="row"><span style="font: 500 15px/20px var(--taste-mono)">Rates &amp; curve</span><span class="label">panel title · 500 · 15/20 · 0</span></div>
+  <div class="row"><span style="font: 400 13px/18px var(--taste-mono)">CPI prints 0.4% vs 0.3% expected</span><span class="label">body · 400 · 13/18 · 0</span></div>
+  <div class="row"><span style="font: 400 12px/16px var(--taste-mono); color: var(--taste-ink-soft)">Month</span><span class="label">label · 400 · 12/16 · ink soft</span></div>
+  <div class="row"><span style="font: 400 11px/14px var(--taste-mono); color: var(--taste-ink-faint)">10am  2pm  6pm  10pm</span><span class="label">axis · 400 · 11/14 · ink faint</span></div>
+</template>
+
+<!-- Signature -->
+<template id="signature" data-name="Signature · glowing stream bands with pill readouts" data-w="860">
+  <style>
+    :host { display: block; background: #3a3a3d; padding: 28px; }
+    .card { position: relative; background: var(--taste-void); border-radius: 14px; overflow: hidden; color: #f4f4f6; font-family: var(--taste-sans); }
+    .head { display: flex; justify-content: space-between; padding: 22px 26px 0; }
+    h2 { margin: 0; font: 600 20px/24px var(--taste-sans); letter-spacing: -0.01em; }
+    .spark { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle, rgb(20 248 176 / .22), transparent 70%); }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); padding: 20px 26px 0; }
+    .k { font: 600 13px/16px var(--taste-sans); }
+    .v { font: 600 34px/38px var(--taste-sans); letter-spacing: -0.02em; margin-top: 6px; display: flex; align-items: baseline; gap: 8px; }
+    .d { font: 500 10px/12px var(--taste-mono); color: var(--taste-up); }
+    .c { font: 400 12px/16px var(--taste-sans); color: #77777c; margin-top: 4px; }
+    svg { display: block; width: 100%; height: auto; }
+    .pill { font: 400 12px var(--taste-mono); font-variant-numeric: slashed-zero; fill: #d9d9dc; }
+    table { width: calc(100% - 52px); margin: 6px 26px 22px; border-collapse: collapse; font: 400 15px/20px var(--taste-sans); }
+    td { padding: 10px 0; border-top: 1px solid #1a1a1c; color: #8d8d92; }
+    tr:first-child td { border-top: 0; }
+    td.n { text-align: right; font: 400 14px/20px var(--taste-mono); font-variant-numeric: tabular-nums slashed-zero; color: #d0d0d4; }
+  </style>
+  <div class="card">
+    <div class="head"><h2>Order flow</h2><span class="spark" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M6 0 L7.2 4.8 L12 6 L7.2 7.2 L6 12 L4.8 7.2 L0 6 L4.8 4.8Z" fill="#14f8b0"/></svg></span></div>
+    <div class="stats">
+      <div><div class="k">Session</div><div class="v">$4,318<span class="d">↑12.4%</span></div><div class="c">Against $3,842 the prior session</div></div>
+      <div><div class="k">Week</div><div class="v">$17,605<span class="d">↑3.1%</span></div><div class="c">Against $17,076 the prior week</div></div>
+      <div><div class="k">Quarter</div><div class="v">$41,208<span class="d">↑18%</span></div><div class="c">Against $34,922 last quarter</div></div>
+    </div>
+    <svg viewBox="0 0 800 260" role="img" aria-label="A stream of four glowing bands that widens left to right, read at three points">
+      <defs>
+        <radialGradient id="halo" cx="0.3" cy="0.5" r="0.55"><stop offset="0" stop-color="#1a3fd0" stop-opacity=".45"/><stop offset=".55" stop-color="#0b1a5a" stop-opacity=".25"/><stop offset="1" stop-color="#030203" stop-opacity="0"/></radialGradient>
+        <linearGradient id="core" x1="0" x2="1"><stop offset="0" stop-color="#14f8b0" stop-opacity="0"/><stop offset=".12" stop-color="#14f8b0"/><stop offset=".2" stop-color="#15c6cd"/><stop offset=".62" stop-color="#15c6cd"/><stop offset=".8" stop-color="#14f8b0"/></linearGradient>
+        <linearGradient id="fadeL" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".15"/><stop offset=".12" stop-color="#fff"/></linearGradient>
+        <mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="260"><rect width="800" height="260" fill="url(#fadeL)"/></mask>
+        <filter id="blur" filterUnits="userSpaceOnUse" x="-40" y="90" width="300" height="80"><feGaussianBlur stdDeviation="6"/></filter>
+      </defs>
+      <rect width="800" height="260" fill="url(#halo)"/>
+      <g mask="url(#m)">
+        <path d="M0 130 C120 130 140 128 190 118 C240 96 260 92 330 92 L480 92 C560 92 560 52 650 44 L800 44 L800 214 L650 214 C560 208 560 168 480 168 L330 168 C260 168 240 164 190 142 C140 132 120 130 0 130Z" fill="#4a2d9e"/>
+        <path d="M0 130 C120 130 140 129 190 121 C240 106 260 104 330 104 L480 104 C560 104 560 76 650 70 L800 70 L800 192 L650 192 C560 190 560 156 480 156 L330 156 C260 156 240 154 190 139 C140 131 120 130 0 130Z" fill="#3b5bdb"/>
+        <path d="M0 130 C120 130 140 129 190 124 C240 116 260 116 330 116 L480 116 C560 116 560 98 650 96 L800 96 L800 166 L650 166 C560 164 560 146 480 146 L330 146 C260 146 240 144 190 136 C140 131 120 130 0 130Z" fill="url(#core)"/>
+        </g>
+      <rect x="0" y="124" width="215" height="12" rx="6" fill="#14f8b0" filter="url(#blur)" opacity=".55"/>
+      <rect x="0" y="128.5" width="200" height="3" fill="#14f8b0" opacity=".9" mask="url(#m)"/>
+      <g stroke="#000" stroke-width="3"><line x1="190" y1="58" x2="190" y2="202"/><line x1="405" y1="58" x2="405" y2="202"/><line x1="660" y1="58" x2="660" y2="202"/></g>
+      <g>
+        <rect x="150" y="30" width="80" height="26" rx="13" fill="#000"/><text class="pill" x="190" y="47" text-anchor="middle">18,402</text>
+        <rect x="365" y="30" width="80" height="26" rx="13" fill="#000"/><text class="pill" x="405" y="47" text-anchor="middle">46,117</text>
+        <rect x="620" y="30" width="80" height="26" rx="13" fill="#000"/><text class="pill" x="660" y="47" text-anchor="middle">77,950</text>
+        <rect x="155" y="204" width="70" height="26" rx="13" fill="#000"/><text class="pill" x="190" y="221" text-anchor="middle">2,806</text>
+        <rect x="365" y="204" width="80" height="26" rx="13" fill="#000"/><text class="pill" x="405" y="221" text-anchor="middle">10,940</text>
+        <rect x="620" y="204" width="80" height="26" rx="13" fill="#000"/><text class="pill" x="660" y="221" text-anchor="middle">20,388</text>
+      </g>
+    </svg>
+    <table>
+      <tr><td>Lit venues</td><td class="n">$21.904</td><td class="n">$52.118</td><td class="n">$261.402</td></tr>
+      <tr><td>Dark pools</td><td class="n">$16.330</td><td class="n">$38.750</td><td class="n">$204.016</td></tr>
+      <tr><td>Auctions</td><td class="n">$12.087</td><td class="n">$27.409</td><td class="n">$188.290</td></tr>
+    </table>
+  </div>
+</template>
+
+<!-- Chart panel -->
+<template id="candle-panel" data-name="Panel · candles with dashed last-price line and range tabs" data-w="720">
+  <style>
+    :host { display: block; background: var(--taste-ground); padding: 6px; font-family: var(--taste-mono); font-variant-numeric: tabular-nums; }
+    .panel { background: var(--taste-panel); border: 1px solid var(--taste-line); border-radius: var(--taste-radius); overflow: hidden; }
+    .bar { display: flex; align-items: center; gap: 14px; height: 48px; padding: 0 14px; border-bottom: 1px solid var(--taste-line); }
+    .sym { display: flex; flex-direction: column; font: 500 13px/16px var(--taste-mono); color: var(--taste-ink); }
+    .sym small { font: 400 10px/12px var(--taste-mono); color: var(--taste-ink-faint); }
+    .sep { width: 1px; height: 20px; background: var(--taste-line); }
+    .tog { font-size: 12px; color: var(--taste-ink-faint); } .tog b { font-weight: 500; color: var(--taste-ink); }
+    .seg { margin-left: auto; display: flex; gap: 2px; padding: 3px; border: 1px solid var(--taste-line); border-radius: 6px; }
+    .seg button { font: 400 11px/1 var(--taste-mono); color: var(--taste-ink-soft); background: none; border: 1px solid transparent; border-radius: 4px; padding: 5px 8px; cursor: pointer; transition: color 120ms, border-color 120ms; }
+    .seg button:hover { color: var(--taste-ink); }
+    .seg button[aria-pressed="true"] { color: var(--taste-ink); border-color: #d8e1e3; }
+    .seg button:focus-visible { outline: 2px solid #d8e1e3; outline-offset: 1px; }
+    @media (prefers-reduced-motion: reduce) { .seg button { transition: none; } }
+    .plot { position: relative; height: 260px; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .x { display: flex; justify-content: space-between; padding: 8px 64px 10px 14px; border-top: 1px solid var(--taste-line); font-size: 11px; color: var(--taste-ink-faint); }
+  </style>
+  <div class="panel">
+    <div class="bar">
+      <div class="sym">SPY<small>NYSE Arca · 1m</small></div>
+      <span class="sep"></span>
+      <span class="tog"><b>Price</b> / Levels</span>
+      <div class="seg" role="group" aria-label="Range"><button type="button">1D</button><button type="button">5D</button><button type="button" aria-pressed="true">1M</button><button type="button">1Y</button><button type="button">All</button></div>
+    </div>
+    <div class="plot"><canvas aria-label="Candlestick chart with a dashed line at the last price"></canvas></div>
+    <div class="x"><span>09:30</span><span>11:00</span><span>12:30</span><span>14:00</span><span>15:30</span></div>
+  </div>
+</template>
+<script>
+  taste.setup('candle-panel', (root) => {
+    const cv = root.querySelector('canvas'), ctx = cv.getContext('2d')
+    root.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
+      root.querySelectorAll('.seg button').forEach((o) => o.removeAttribute('aria-pressed')); b.setAttribute('aria-pressed', 'true') }))
+    let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647
+    const bars = []; let p = 691
+    for (let i = 0; i < 64; i++) { const o = p, c = o + (rnd() - 0.48) * 4 + (i > 22 && i < 30 ? 2.6 : 0) - (i > 40 && i < 46 ? 1.6 : 0); const h = Math.max(o, c) + rnd() * 1.6, l = Math.min(o, c) - rnd() * 1.6; bars.push({ o, c, h, l }); p = c }
+    const draw = () => {
+      const W = cv.clientWidth, H = cv.clientHeight, r = devicePixelRatio || 1
+      cv.width = W * r; cv.height = H * r; ctx.setTransform(r, 0, 0, r, 0, 0); ctx.clearRect(0, 0, W, H)
+      const right = 64, top = 16, bot = 12, lo = Math.min(...bars.map((b) => b.l)) - 1, hi = Math.max(...bars.map((b) => b.h)) + 1
+      const y = (v) => top + (hi - v) / (hi - lo) * (H - top - bot), step = (W - right - 14) / bars.length
+      ctx.font = '11px "Geist Mono", monospace'; ctx.textAlign = 'right'
+      for (let k = 0; k < 4; k++) { const v = lo + (hi - lo) * (k + 0.5) / 4, yy = Math.round(y(v)) + 0.5
+        ctx.strokeStyle = '#1d1d20'; ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(W - right + 4, yy); ctx.stroke()
+        ctx.fillStyle = '#6a6d70'; ctx.fillText(v.toFixed(2), W - 10, yy + 4) }
+      bars.forEach((b, i) => { const x = 14 + i * step + step / 2, up = b.c >= b.o
+        ctx.strokeStyle = '#d8e1e3'; ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, y(b.h)); ctx.lineTo(Math.round(x) + 0.5, y(b.l)); ctx.stroke()
+        const t = y(Math.max(b.o, b.c)), hgt = Math.max(1, Math.abs(y(b.o) - y(b.c))), w = Math.max(3, step * 0.56)
+        if (up) { ctx.fillStyle = '#d8e1e3'; ctx.fillRect(Math.round(x - w / 2), t, Math.round(w), hgt) }
+        else { ctx.fillStyle = '#141416'; ctx.fillRect(Math.round(x - w / 2) + 0.5, t + 0.5, Math.round(w) - 1, hgt - 1); ctx.strokeRect(Math.round(x - w / 2) + 0.5, t + 0.5, Math.round(w) - 1, hgt - 1) } })
+      const last = bars[bars.length - 1].c, ly = Math.round(y(last)) + 0.5
+      ctx.setLineDash([2, 3]); ctx.strokeStyle = '#9a9ea1'; ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(W - right, ly); ctx.stroke(); ctx.setLineDash([])
+      ctx.fillStyle = '#e6ecee'; ctx.fillRect(W - right + 2, ly - 9, right - 6, 18)
+      ctx.fillStyle = '#0c0c0e'; ctx.font = '500 11px "Geist Mono", monospace'; ctx.textAlign = 'center'; ctx.fillText(last.toFixed(2), W - right / 2 - 1, ly + 4)
+    }
+    const ro = new ResizeObserver(draw); ro.observe(cv); document.fonts.ready.then(draw)
+    return () => ro.disconnect()
+  })
+</script>
+
+<!-- Segmented control -->
+<template id="range-tabs" data-name="Segmented control · range tabs, every state" data-w="460">
+  <style>
+    :host { display: block; background: var(--taste-panel); padding: 22px 24px; font-family: var(--taste-mono); }
+    .grid { display: grid; grid-template-columns: 70px auto; gap: 14px 16px; align-items: center; }
+    .label { font-size: 11px; color: var(--taste-ink-faint); }
+    .seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--taste-line); border-radius: 6px; }
+    button { font: 400 12px/1 var(--taste-mono); color: var(--taste-ink-soft); background: none; border: 1px solid transparent; border-radius: 4px; padding: 6px 10px; cursor: pointer; transition: color 120ms ease-out, border-color 120ms ease-out; }
+    button:hover, button.is-hover { color: var(--taste-ink); }
+    button[aria-pressed="true"] { color: var(--taste-ink); font-weight: 500; border-color: #d8e1e3; }
+    button:focus-visible, button.is-focus { outline: 2px solid #d8e1e3; outline-offset: 1px; }
+    button:disabled { color: #3f4144; cursor: default; }
+    @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+  </style>
+  <div class="grid">
+    <span class="label">rest</span><div class="seg"><button type="button">1D</button><button type="button">5D</button><button type="button">1M</button><button type="button">All</button></div>
+    <span class="label">hover</span><div class="seg"><button type="button">1D</button><button type="button" class="is-hover">5D</button><button type="button">1M</button><button type="button">All</button></div>
+    <span class="label">selected</span><div class="seg"><button type="button">1D</button><button type="button">5D</button><button type="button" aria-pressed="true">1M</button><button type="button">All</button></div>
+    <span class="label">focus</span><div class="seg"><button type="button" class="is-focus">1D</button><button type="button">5D</button><button type="button" aria-pressed="true">1M</button><button type="button">All</button></div>
+    <span class="label">disabled</span><div class="seg"><button type="button">1D</button><button type="button" disabled>5D</button><button type="button" aria-pressed="true">1M</button><button type="button" disabled>All</button></div>
+  </div>
+</template>
+
+<!-- Stat row -->
+<template id="stat-row" data-name="Stat row · label, figure with soft unit, delta chips" data-w="560">
+  <style>
+    :host { display: block; background: var(--taste-panel); padding: 22px 24px; font-family: var(--taste-mono); font-variant-numeric: tabular-nums; color: var(--taste-ink); }
+    .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .k { font-size: 12px; line-height: 16px; color: var(--taste-ink-soft); }
+    .v { font-size: 26px; line-height: 30px; letter-spacing: -0.02em; margin: 6px 0 8px; }
+    .u { color: var(--taste-ink-soft); }
+    .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; }
+    .chip i { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 3px; font-style: normal; font-size: 11px; }
+    .up { color: var(--taste-up); } .up i { background: rgb(60 207 145 / .14); }
+    .dn { color: var(--taste-down); } .dn i { background: rgb(229 87 92 / .14); }
+  </style>
+  <div class="row">
+    <div><div class="k">10Y yield</div><div class="v">4.92<span class="u">%</span></div><span class="chip up"><i>↑</i>0.06%</span></div>
+    <div><div class="k">2s10s</div><div class="v">0.15<span class="u">%</span></div><span class="chip dn"><i>↓</i>0.03%</span></div>
+    <div><div class="k">HY spread</div><div class="v">3.11<span class="u">%</span></div><span class="chip up"><i>↑</i>0.12%</span></div>
+  </div>
+</template>
+
+<!-- Dot matrix -->
+<template id="dot-matrix" data-name="Dot matrix · share in four grey steps" data-w="420">
+  <style>
+    :host { display: block; background: var(--taste-panel); padding: 22px 24px; font-family: var(--taste-mono); }
+    .grid { display: grid; grid-template-columns: repeat(25, 11px); grid-auto-rows: 11px; gap: 4px; }
+    .grid i { border-radius: 1px; }
+    .key { display: flex; gap: 16px; margin-top: 16px; font-size: 11px; color: var(--taste-ink); }
+    .key span { display: inline-flex; align-items: center; gap: 6px; }
+    .key b { width: 8px; height: 8px; border-radius: 1px; }
+    .key em { font-style: normal; color: var(--taste-ink-faint); }
+  </style>
+  <div class="grid" role="img" aria-label="150 squares split 35, 32, 21 and 12 percent"></div>
+  <div class="key">
+    <span><b style="background:#d8e1e3"></b>SPY <em>35%</em></span><span><b style="background:#7d8083"></b>TLT <em>32%</em></span>
+    <span><b style="background:#46484a"></b>QQQ <em>21%</em></span><span><b style="background:#2a2b2e"></b>IWM <em>12%</em></span>
+  </div>
+</template>
+<script>
+  taste.setup('dot-matrix', (root) => {
+    const g = root.querySelector('.grid'), cols = 25, rows = 6, cuts = [9, 17, 22, 25], inks = ['#d8e1e3', '#7d8083', '#46484a', '#2a2b2e']
+    let html = ''
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) html += `<i style="background:${inks[cuts.findIndex((x) => c < x)]}"></i>`
+    g.innerHTML = html
+  })
+</script>
+
+<!-- Area chart -->
+<template id="ratio-area" data-name="Area chart · grey fill around a baseline, crosshair readout" data-w="460">
+  <style>
+    :host { display: block; background: var(--taste-panel); padding: 18px 20px 14px; font-family: var(--taste-mono); font-variant-numeric: tabular-nums; }
+    svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .ax { font-size: 10px; fill: var(--taste-ink-faint); }
+    .tip { font-size: 10px; fill: var(--taste-ink); }
+    .tip-k { font-size: 10px; fill: var(--taste-ink-soft); }
+  </style>
+  <svg viewBox="0 0 420 200" role="img" aria-label="Ratio line with a grey area above and below a baseline, read at one point">
+    <g stroke="#1f1f22"><line x1="28" y1="20" x2="392" y2="20"/><line x1="28" y1="100" x2="392" y2="100" stroke-dasharray="2 3" stroke="#46484a"/><line x1="28" y1="180" x2="392" y2="180"/></g>
+    <path d="M28 70 C60 70 70 56 92 60 C110 64 112 92 130 100 L28 100Z" fill="#7d8083"/>
+    <path d="M130 100 C160 112 170 160 196 162 C226 164 236 120 262 100Z" fill="#46484a"/>
+    <path d="M262 100 C276 80 280 34 312 26 C340 20 350 30 362 46 L362 100Z" fill="#7d8083"/>
+    <path d="M28 70 C60 70 70 56 92 60 C110 64 112 92 130 100 C160 112 170 160 196 162 C226 164 236 120 262 100 C276 80 280 34 312 26 C340 20 350 30 362 46" fill="none" stroke="#d8e1e3" stroke-width="1.5"/>
+    <line x1="290" y1="20" x2="290" y2="180" stroke="#6a6d70" stroke-dasharray="2 3"/>
+    <circle cx="290" cy="46" r="4" fill="#141416" stroke="#e6ecee" stroke-width="1.5"/>
+    <rect x="156" y="26" width="122" height="52" rx="4" fill="#1c1c1f" stroke="#26262a"/>
+    <text class="tip" x="166" y="42">11 Dec · 14:00</text>
+    <text class="tip-k" x="166" y="58">● Equity β</text><text class="tip" x="268" y="58" text-anchor="end">1.14</text>
+    <text class="tip-k" x="166" y="71">● Bond β</text><text class="tip" x="268" y="71" text-anchor="end">−0.62</text>
+    <g class="ax"><text x="398" y="24">1.20</text><text x="398" y="104">1.00</text><text x="398" y="184">0.80</text>
+      <text x="28" y="198">5 Dec</text><text x="120" y="198">7 Dec</text><text x="212" y="198">9 Dec</text><text x="304" y="198">11 Dec</text></g>
+  </svg>
+</template>
+
+<!-- Application -->
+<template id="release-card" data-name="Application · next-release impact card" data-w="600">
+  <style>
+    :host { display: block; background: var(--taste-ground); padding: 6px; font-family: var(--taste-mono); font-variant-numeric: tabular-nums; color: var(--taste-ink); }
+    .panel { background: var(--taste-panel); border: 1px solid var(--taste-line); border-radius: var(--taste-radius); }
+    .bar { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--taste-line); }
+    h3 { margin: 0; font: 500 15px/20px var(--taste-mono); }
+    .when { font-size: 12px; color: var(--taste-ink-soft); }
+    .count { margin-left: auto; font-size: 12px; padding: 4px 8px; border: 1px solid #d8e1e3; border-radius: 4px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); padding: 16px; gap: 16px; }
+    .k { font-size: 12px; line-height: 16px; color: var(--taste-ink-soft); }
+    .v { font-size: 26px; line-height: 30px; letter-spacing: -0.02em; margin-top: 6px; }
+    .u { color: var(--taste-ink-soft); }
+    .dim { color: var(--taste-ink-faint); }
+    .glow { margin: 0 16px; background: var(--taste-void); border-radius: 6px; overflow: hidden; }
+    svg { display: block; width: 100%; height: auto; }
+    .pill { font: 400 11px var(--taste-mono); fill: #d9d9dc; }
+    .ax { font: 400 10px var(--taste-mono); fill: var(--taste-ink-faint); }
+    .foot { display: flex; justify-content: space-between; padding: 12px 16px 14px; font-size: 11px; color: var(--taste-ink-faint); }
+    .foot button { font: inherit; color: var(--taste-ink-soft); background: none; border: 0; padding: 0; cursor: pointer; transition: color 120ms ease-out; }
+    .foot button:hover { color: var(--taste-ink); }
+    .foot button:focus-visible { outline: 2px solid #d8e1e3; outline-offset: 2px; border-radius: 2px; }
+    @media (prefers-reduced-motion: reduce) { .foot button { transition: none; } }
+  </style>
+  <div class="panel">
+    <div class="bar"><h3>CPI m/m</h3><span class="when">Tue 13 Jan · 08:30 ET</span><span class="count">in 2d 04h</span></div>
+    <div class="stats">
+      <div><div class="k">Consensus</div><div class="v">0.3<span class="u">%</span></div></div>
+      <div><div class="k">Prior</div><div class="v">0.2<span class="u">%</span></div></div>
+      <div><div class="k">Surprise</div><div class="v dim">—</div></div>
+    </div>
+    <div class="glow">
+      <svg viewBox="0 0 560 170" role="img" aria-label="Typical volatility after a CPI release: three times normal at five minutes, fading to normal within an hour">
+        <defs>
+          <radialGradient id="rh" cx="0.25" cy="0.5" r="0.6"><stop offset="0" stop-color="#1a3fd0" stop-opacity=".45"/><stop offset="1" stop-color="#030203" stop-opacity="0"/></radialGradient>
+          <linearGradient id="rc" x1="0" x2="1"><stop offset="0" stop-color="#14f8b0"/><stop offset=".35" stop-color="#15c6cd"/><stop offset="1" stop-color="#15c6cd" stop-opacity=".5"/></linearGradient>
+        </defs>
+        <rect width="560" height="170" fill="url(#rh)"/>
+        <path d="M0 80 C30 80 40 20 80 18 C160 14 200 58 300 70 C380 78 460 79 560 80 L560 88 C460 89 380 90 300 98 C200 110 160 154 80 150 C40 148 30 88 0 88Z" fill="#4a2d9e"/>
+        <path d="M0 81 C30 81 40 36 80 34 C160 32 200 64 300 74 C380 80 460 81 560 81.5 L560 86.5 C460 87 380 88 300 94 C200 104 160 136 80 134 C40 132 30 87 0 87Z" fill="#3b5bdb"/>
+        <path d="M0 82 C30 82 40 52 80 50 C160 50 200 72 300 78 C380 82 460 83 560 83 L560 85 C460 85 380 86 300 90 C200 96 160 118 80 118 C40 116 30 86 0 86Z" fill="url(#rc)"/>
+        <g stroke="#000" stroke-width="2.5"><line x1="80" y1="22" x2="80" y2="146"/><line x1="300" y1="22" x2="300" y2="146"/><line x1="510" y1="22" x2="510" y2="146"/></g>
+        <rect x="52" y="8" width="56" height="22" rx="11" fill="#000"/><text class="pill" x="80" y="23" text-anchor="middle">3.1×</text>
+        <rect x="272" y="8" width="56" height="22" rx="11" fill="#000"/><text class="pill" x="300" y="23" text-anchor="middle">1.6×</text>
+        <rect x="482" y="8" width="56" height="22" rx="11" fill="#000"/><text class="pill" x="510" y="23" text-anchor="middle">1.1×</text>
+        <text class="ax" x="80" y="164" text-anchor="middle">+5m</text><text class="ax" x="300" y="164" text-anchor="middle">+30m</text><text class="ax" x="510" y="164" text-anchor="middle">+60m</text>
+      </svg>
+    </div>
+    <div class="foot"><span>SPY volatility vs a normal day · 130 releases since 2016</span><button type="button">Details →</button></div>
+  </div>
+</template>
+</body>
+</html>

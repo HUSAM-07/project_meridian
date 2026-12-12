@@ -11,7 +11,8 @@
     "db:migrate:remote": "wrangler d1 migrations apply meridian --remote"
   },
   "dependencies": {
-    "@meridian/data": "workspace:*"
+    "@meridian/data": "workspace:*",
+    "@meridian/quant": "workspace:*"
   },
   "devDependencies": {
     "wrangler": "^4.54.0"

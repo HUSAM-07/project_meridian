@@ -1,11 +1,10 @@
 /**
- * MERIDIAN worker (Phase 0). Cron-driven archivers plus a tiny admin/API surface.
+ * MERIDIAN worker. Cron-driven archivers, a read-only /api for the dashboard, and admin triggers.
+ * The dashboard itself is static assets (apps/web/dist), served by Workers Static Assets.
  * Later phases add the ingestor Durable Object, Queue consumer and event Workflows here.
  */
+import { cached, isSymbol, json, market, nextReleases, rates, status } from "./api.js";
 import { archiveCalendar, archiveFred, archiveTreasury, ingestCalendarPush } from "./archive.js";
-
-const json = (data: unknown, status = 200) =>
-  new Response(JSON.stringify(data, null, 2), { status, headers: { "content-type": "application/json" } });
 
 export default {
   async scheduled(controller, env, ctx) {
@@ -19,9 +18,30 @@ export default {
     }
   },
 
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (url.pathname === "/health") return json({ ok: true, service: "meridian" });
+
+    if (url.pathname.startsWith("/api/") && req.method === "GET") {
+      try {
+        switch (url.pathname) {
+          case "/api/status":
+            return json(await status(env), 200, 30);
+          case "/api/market": {
+            const symbol = url.searchParams.get("symbol");
+            if (!isSymbol(symbol)) return json({ error: "symbol must be SPY, QQQ, IWM or TLT" }, 400);
+            return await cached(req, 900, ctx, () => market(env, symbol));
+          }
+          case "/api/rates":
+            return await cached(req, 1800, ctx, () => rates(env));
+          case "/api/next":
+            return await cached(req, 1800, ctx, () => nextReleases(env));
+        }
+      } catch (e) {
+        return json({ error: e instanceof Error ? e.message : String(e) }, 502);
+      }
+      return json({ error: "not found" }, 404);
+    }
 
     if (url.pathname === "/events") {
       const from = Date.now() - 86_400_000;

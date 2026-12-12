@@ -80,6 +80,9 @@ docs/learn/       curriculum modules (each linked to its code); docs/paper/ meth
 
 ## Deployment notes (2026-12-12)
 - Live: `https://meridian.shipwith.si` (Cloudflare Custom Domain; workers.dev disabled; D1 `meridian`, R2 `meridian-lake`, crons `15 */6 * * *` and `30 22 * * 1-5`).
+- Dashboard: `apps/web` (Vite + TypeScript, no framework) built to static assets the Worker serves; the Worker runs only for `/api/*`, `/admin/*`, `/health`, `/events`. Style from `taste/mono-glow-dashboard`. Deploy both with `pnpm run deploy` (not `pnpm deploy`, which is a pnpm built-in).
+- API (read-only, edge-cached): `/api/status` (archive health), `/api/market?symbol=` (Alpaca daily bars + S/R levels, 15 min), `/api/rates` (Treasury curve + FRED spreads from R2, 30 min), `/api/next` (next CPI/NFP/FOMC: FRED release dates, else the BLS/Fed schedules in `packages/data`, 30 min).
+- Research panel data: `apps/web/public/research.json`, regenerated with `pnpm export:research` after `pnpm eventstudy`.
 - **The FairEconomy feed returns HTTP 429 to Workers.** It sits behind Cloudflare and rate-limits Cloudflare's shared egress, while the same request from a normal IP succeeds. It also allows only a few requests per IP every few minutes. Approach:
   - The worker cron still tries every 6h (free, harmless).
   - The reliable path is an off-Cloudflare fetcher: `pnpm push:calendar` fetches once, with no retries, and POSTs the raw JSON to `/admin/ingest/calendar` (bearer `ADMIN_TOKEN`). The worker validates the payload with the same parser before writing.

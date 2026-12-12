@@ -21,6 +21,8 @@ Plan: [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) (v2, reconciled with merid
 - [x] R3/R4 walk-forward prediction: nothing beats baseline after Bonferroni; V1 ~90%+ = base rate
 - [ ] Robust (MAD) surprise σ variant for NFP (pre-register first)
 - [ ] Consensus surprise from the forward FairEconomy archive. **Decision 2026-12-12: stay free, no paid history.** Re-run R2–R4 with consensus surprise once ≥ 24 CPI + 24 NFP releases are archived (~2 years)
+- [x] Dashboard at meridian.shipwith.si (2026-12-12): status, price + S/R, next release + vol decay, rates/curve, release history
+- [ ] Each December: add next year's BLS CPI/Employment and FOMC dates (`packages/data/src/{schedule,fomc}.ts`)
 - [ ] **User:** create AI Gateway (Phase 7)
 
 ## Phase 1 — Quant core

@@ -34,11 +34,23 @@ importers:
         specifier: ^4.20.0
         version: 4.23.15
 
+  apps/web:
+    devDependencies:
+      typescript:
+        specifier: ^5.6.0
+        version: 5.9.3
+      vite:
+        specifier: ^7.0.0
+        version: 7.3.8(@types/node@22.20.8)(tsx@4.23.15)
+
   apps/worker:
     dependencies:
       '@meridian/data':
         specifier: workspace:*
         version: link:../../packages/data
+      '@meridian/quant':
+        specifier: workspace:*
+        version: link:../../packages/quant
     devDependencies:
       wrangler:
         specifier: ^4.54.0

@@ -14,6 +14,12 @@
     }
   ],
   "r2_buckets": [{ "binding": "LAKE", "bucket_name": "meridian-lake" }],
+  // The dashboard (apps/web, built to dist). The Worker only runs for the API, admin and health routes.
+  "assets": {
+    "directory": "../web/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/admin/*", "/health", "/events"]
+  },
   // Public hostname (Cloudflare Custom Domain: creates the DNS record and certificate).
   "routes": [{ "pattern": "meridian.shipwith.si", "custom_domain": true }],
   "triggers": {

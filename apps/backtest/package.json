@@ -10,7 +10,8 @@
     "push:calendar": "tsx src/pushCalendar.ts",
     "releases": "tsx src/releases.ts",
     "eventstudy": "tsx src/eventStudy.ts",
-    "predict": "tsx src/predict.ts"
+    "predict": "tsx src/predict.ts",
+    "export:research": "tsx src/exportResearch.ts"
   },
   "dependencies": {
     "@meridian/data": "workspace:*",

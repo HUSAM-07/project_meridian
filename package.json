@@ -16,7 +16,10 @@
     "push:calendar": "pnpm --filter @meridian/backtest push:calendar",
     "releases": "pnpm --filter @meridian/backtest releases",
     "eventstudy": "pnpm --filter @meridian/backtest eventstudy",
-    "predict": "pnpm --filter @meridian/backtest predict"
+    "predict": "pnpm --filter @meridian/backtest predict",
+    "export:research": "pnpm --filter @meridian/backtest export:research",
+    "web:dev": "pnpm --filter @meridian/web dev",
+    "deploy": "pnpm --filter @meridian/web build && pnpm --filter @meridian/worker run deploy"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

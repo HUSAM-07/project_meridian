@@ -3,6 +3,8 @@
  * Source: federalreserve.gov meeting calendars. 2026-12-09 cross-checked against the live
  * FairEconomy calendar in D1. FRED's "FOMC Press Release" (release 101) cannot stand in for this:
  * it publishes daily rate data, so it lists ~every business day.
+ * 2027 dates are scheduled (federalreserve.gov, last updated 2026-12-09); each is tentative until
+ * confirmed at the meeting before it. 2027-10-27 is labelled "Monetary Policy Strategy Meeting".
  */
 export const FOMC_DECISIONS: readonly string[] = [
   "2013-01-30", "2013-03-20", "2013-05-01", "2013-06-19", "2013-07-31", "2013-09-18", "2013-10-30", "2013-12-18",
@@ -19,4 +21,5 @@ export const FOMC_DECISIONS: readonly string[] = [
   "2024-01-31", "2024-03-20", "2024-05-01", "2024-06-12", "2024-07-31", "2024-09-18", "2024-11-07", "2024-12-18",
   "2025-01-29", "2025-03-19", "2025-05-07", "2025-06-18", "2025-07-30", "2025-09-17", "2025-10-29", "2025-12-10",
   "2026-01-28", "2026-03-18", "2026-04-29", "2026-06-17", "2026-07-29", "2026-09-16", "2026-10-28", "2026-12-09",
+  "2027-01-27", "2027-03-17", "2027-04-28", "2027-06-09", "2027-07-28", "2027-09-15", "2027-10-27", "2027-11-17",
 ];
