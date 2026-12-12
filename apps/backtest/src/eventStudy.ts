@@ -9,11 +9,12 @@ import { join } from "node:path";
 import { nyDate, nyToUtc } from "@meridian/data";
 import { query, sqlStr } from "@meridian/lake";
 import {
+  DECAY_BUCKETS,
   ar1Expectation,
-  logRetBetween,
+  controlMeasures,
+  eventMeasures,
   mean,
   ols,
-  realizedVolBetween,
   spearmanTest,
   surprise,
   tTest,
@@ -27,8 +28,6 @@ const SYMBOLS = String(a.symbols ?? "SPY,QQQ,IWM,TLT").split(",");
 const START = String(a.from ?? "2016-01-01");
 const AR_WINDOW = 36;
 const N_CONTROL = 10;
-const M = 60_000;
-const BP = 1e4; // log return -> basis points
 
 interface Release { release: string; release_date: string; release_ts_utc: number; actual: number }
 
@@ -89,9 +88,7 @@ async function loadBars(symbol: string): Promise<Bar[]> {
   return rows.map((r) => ({ t: +r.t!, o: +r.o!, h: +r.h!, l: +r.l!, c: +r.c!, v: +r.v! }));
 }
 
-// ── 4. Measure every event × symbol ─────────────────────────────────────────
-const HORIZONS = { r1m: 1, r5m: 5, r30m: 30 } as const;
-const DECAY_BUCKETS = 24; // 24 × 5 min = two hours after the release
+// ── 4. Measure every event × symbol (packages/quant/src/reaction.ts, shared with the live Workflow) ──
 
 interface Row {
   release: string; date: string; symbol: string; S: number; actual: number; expected: number;
@@ -111,22 +108,10 @@ for (const symbol of SYMBOLS) {
     if (ctrl.length < 5) continue;
     const ctrlT = ctrl.map((d) => nyToUtc(d, 8, 30)); // same clock time on quiet days
     const nextDay = [1, 2, 3, 4].map((k) => addDays(e.release_date, k)).find((d) => haveDay.has(d));
-    const rvCtrl = (from: number, to: number) => mean(ctrlT.map((c) => realizedVolBetween(bars, c + from, c + to)).filter(Number.isFinite));
-
     const row: Row = {
       release: e.release, date: e.release_date, symbol, S: e.S, actual: e.actual, expected: e.expected,
-      pre: logRetBetween(bars, T - 30 * M, T) * BP,
-      r1m: logRetBetween(bars, T, T + HORIZONS.r1m * M) * BP,
-      r5m: logRetBetween(bars, T, T + HORIZONS.r5m * M) * BP,
-      r30m: logRetBetween(bars, T, T + HORIZONS.r30m * M) * BP,
-      rClose: logRetBetween(bars, T, nyToUtc(e.release_date, 16, 0)) * BP,
-      rNext: nextDay ? logRetBetween(bars, T, nyToUtc(nextDay, 16, 0)) * BP : NaN,
-      rv30: realizedVolBetween(bars, T, T + 30 * M) * BP,
-      rv30Ctrl: rvCtrl(0, 30 * M) * BP,
-      rvPre: realizedVolBetween(bars, T - 30 * M, T) * BP,
-      rvPreCtrl: rvCtrl(-30 * M, 0) * BP,
-      decay: Array.from({ length: DECAY_BUCKETS }, (_, k) => realizedVolBetween(bars, T + k * 5 * M, T + (k + 1) * 5 * M) * BP),
-      decayCtrl: Array.from({ length: DECAY_BUCKETS }, (_, k) => rvCtrl(k * 5 * M, (k + 1) * 5 * M) * BP),
+      ...eventMeasures(bars, T, nyToUtc(e.release_date, 16, 0), nextDay ? nyToUtc(nextDay, 16, 0) : null),
+      ...controlMeasures(bars, ctrlT),
     };
     rows.push(row);
   }

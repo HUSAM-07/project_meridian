@@ -1,7 +1,7 @@
 import "./style.css";
 import { countdown, nyNow } from "./format";
 import { RANGES, SYMBOLS, renderHistory, renderNext, renderPrice, renderRates, renderStatus, type HistoryFilter, type Range } from "./panels";
-import type { Market, NextRelease, Rates, Research, Status } from "./types";
+import type { LiveResult, Market, NextRelease, Rates, Research, Status } from "./types";
 
 const $ = (id: string) => document.getElementById(id)!;
 const els = { status: $("status"), price: $("price"), next: $("next"), rates: $("rates"), history: $("history") };
@@ -23,12 +23,13 @@ const state = {
   market: new Map<string, Market | Error>(),
   next: null as NextRelease[] | Error | null,
   research: null as Research | Error | null,
+  live: [] as LiveResult[],
 };
 
 const research = () => (state.research instanceof Error ? null : state.research);
 const drawPrice = () => renderPrice(els.price, state.market.get(state.symbol) ?? null, state.symbol, state.range);
 const drawNext = () => renderNext(els.next, state.next, research(), state.symbol);
-const drawHistory = () => renderHistory(els.history, state.research, state.filter, state.expanded);
+const drawHistory = () => renderHistory(els.history, state.research, state.filter, state.expanded, state.live);
 
 async function loadMarket(symbol: string) {
   if (!state.market.has(symbol) || state.market.get(symbol) instanceof Error) {
@@ -67,8 +68,11 @@ els.history.addEventListener("click", (e) => {
 });
 
 async function refreshStatus() {
-  const s = await settle(get<Status>("/api/status"));
-  renderStatus(els.status, s instanceof Error ? null : s);
+  const [s, live] = await Promise.all([settle(get<Status>("/api/status")), settle(get<LiveResult[]>("/api/live"))]);
+  const changed = !(live instanceof Error) && JSON.stringify(live) !== JSON.stringify(state.live);
+  if (!(live instanceof Error)) state.live = live;
+  renderStatus(els.status, s instanceof Error ? null : s, state.live);
+  if (changed && state.research) drawHistory();
 }
 
 async function init() {

@@ -22,6 +22,8 @@ Plan: [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) (v2, reconciled with merid
 - [ ] Robust (MAD) surprise σ variant for NFP (pre-register first)
 - [ ] Consensus surprise from the forward FairEconomy archive. **Decision 2026-12-12: stay free, no paid history.** Re-run R2–R4 with consensus surprise once ≥ 24 CPI + 24 NFP releases are archived (~2 years)
 - [x] Dashboard at meridian.shipwith.si (2026-12-12): status, price + S/R, next release + vol decay, rates/curve, release history
+- [x] Live event Workflow `meridian-event` (2026-12-12): one instance per CPI/NFP/FOMC release, created by the 6-hourly cron up to 7 days ahead; consensus frozen at T−30m, SIP reads at T+21m / T+2h20 / close / next close, actual from FRED first-release vintage. Shares `reaction.ts` + `headline.ts` with the study. Dry run NFP 2026-12-04 matched the study to 3 dp on every ETF
+- [ ] Verify the first live capture: NFP 2027-01-08 (instance `NFP-2027-01-08` should appear by 2027-01-01 18:15 UTC; Mac must push the calendar that week for consensus)
 - [ ] Each December: add next year's BLS CPI/Employment and FOMC dates (`packages/data/src/{schedule,fomc}.ts`)
 - [ ] **User:** create AI Gateway (Phase 7)
 

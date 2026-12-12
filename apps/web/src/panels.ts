@@ -1,6 +1,6 @@
 import { drawCandles } from "./chart";
 import { RELEASE_NAME, ago, chip, countdown, esc, fig, num, nyNow, nyWhen, releaseValue, shortDate, signed } from "./format";
-import type { HistoryRow, Market, NextRelease, Rates, Research, Status, Study } from "./types";
+import type { HistoryRow, LiveResult, Market, NextRelease, Rates, Research, Status, Study } from "./types";
 
 export const SYMBOLS = ["SPY", "QQQ", "IWM", "TLT"] as const;
 export const RANGES = { "3M": 63, "6M": 126, "1Y": 252 } as const;
@@ -22,7 +22,7 @@ const JOBS: { label: string; jobs: string[]; freshH: number }[] = [
   { label: "FRED", jobs: ["fred"], freshH: 96 },
 ];
 
-export function renderStatus(el: HTMLElement, s: Status | null): void {
+export function renderStatus(el: HTMLElement, s: Status | null, live: LiveResult[] = []): void {
   const items = JOBS.map(({ label, jobs, freshH }) => {
     const rows = s?.jobs.filter((j) => jobs.includes(j.job)) ?? [];
     const lastOk = Math.max(0, ...rows.map((r) => r.last_ok_ts ?? 0));
@@ -33,7 +33,11 @@ export function renderStatus(el: HTMLElement, s: Status | null): void {
   const consensus = s
     ? `<span class="item">Consensus archive <em>${s.consensusSnapshots} snapshots${s.consensusSince ? ` since ${shortDate(new Date(s.consensusSince).toISOString())}` : ""}</em></span>`
     : "";
-  el.innerHTML = `<span class="brand">MERIDIAN</span>${items}${consensus}<span class="clock" data-clock>${nyNow()}</span>`;
+  const watching = live.filter((r) => r.status !== "complete").sort((a, b) => a.scheduled_ts_utc - b.scheduled_ts_utc)[0];
+  const watch = watching
+    ? `<span class="item"><i class="dot ${watching.status === "failed" ? "stale" : "ok"}" aria-hidden="true"></i>Event watch <em>${watching.release} ${shortDate(watching.release_date)} · ${watching.status}</em></span>`
+    : "";
+  el.innerHTML = `<span class="brand">MERIDIAN</span>${items}${consensus}${watch}<span class="clock" data-clock>${nyNow()}</span>`;
 }
 
 // ── 2. Price + support/resistance ────────────────────────────────────────────────────────────
@@ -187,28 +191,56 @@ export function renderRates(el: HTMLElement, rates: Rates | Error | null): void 
 
 export type HistoryFilter = "All" | "CPI" | "NFP";
 
-export function renderHistory(el: HTMLElement, research: Research | Error | null, filter: HistoryFilter, expanded: boolean): void {
+/** Live (Workflow-measured) results not yet in the study's history, as history rows. */
+interface LiveMeta { consensus: number | null; surprise: number | null; unit: string | null }
+type Row = HistoryRow & { live?: LiveMeta };
+
+function liveRows(live: LiveResult[], research: Research): Row[] {
+  const known = new Set(research.history.map((h) => `${h.release}:${h.date}`));
+  return live
+    .filter((r) => r.release !== "FOMC" && r.actual_published !== null && !known.has(r.event_key))
+    .map((r) => ({
+      release: r.release,
+      date: r.release_date,
+      actual: r.actual_published!,
+      expected: r.consensus ?? NaN,
+      S: NaN,
+      etf: Object.fromEntries(r.reactions.map((x) => [x.symbol, { r5m: x.r5m ?? NaN, volRatio: x.rv30 && x.rv30_ctrl ? x.rv30 / x.rv30_ctrl : null }])),
+      live: { consensus: r.consensus, surprise: r.surprise, unit: r.unit },
+    }));
+}
+
+export function renderHistory(el: HTMLElement, research: Research | Error | null, filter: HistoryFilter, expanded: boolean, live: LiveResult[] = []): void {
   const head = (extra = "") => `<div class="bar"><h2>Release history</h2><span class="sub">First 5 minutes after the print</span>${extra}</div>`;
   if (research === null) return void (el.innerHTML = `${head()}<p class="empty">Loading…</p>`);
   if (research instanceof Error) return void (el.innerHTML = panelError("Release history", research.message));
-  const rows = research.history.filter((h) => filter === "All" || h.release === filter);
+  const rows: Row[] = [...liveRows(live, research), ...research.history].filter((h) => filter === "All" || h.release === filter);
   const shown = expanded ? rows : rows.slice(0, 10);
   const bpCell = (h: HistoryRow, s: string) => {
     const e = h.etf[s];
-    if (!e) return `<td class="n dim">—</td>`;
+    if (!e || !Number.isFinite(e.r5m)) return `<td class="n dim">—</td>`;
     return `<td class="n ${e.r5m > 0 ? "up" : e.r5m < 0 ? "dn" : ""}">${signed(e.r5m, 0)}<span class="u">bp</span></td>`;
   };
   el.innerHTML = `${head(seg("Release", ["All", "CPI", "NFP"], filter, "filter"))}
     <div class="table-wrap"><table>
-      <thead><tr><th>Date</th><th>Release</th><th class="n">Actual</th><th class="n">Model exp.</th><th class="n">Surprise</th>
+      <thead><tr><th>Date</th><th>Release</th><th class="n">Actual</th><th class="n">Expected</th><th class="n">Surprise</th>
         <th class="n">SPY</th><th class="n">QQQ</th><th class="n">TLT</th><th class="n">SPY vol</th></tr></thead>
       <tbody>${shown
-        .map((h) => `<tr><td>${shortDate(h.date)}</td><td>${h.release}</td><td class="n">${releaseValue(h.release, h.actual)}</td>
-          <td class="n dim">${releaseValue(h.release, h.expected)}</td><td class="n">${signed(h.S, 2)}<span class="u">σ</span></td>
+        .map((h) => {
+          const lv = h.live;
+          const expected = lv
+            ? lv.consensus === null ? `<span class="dim">—</span>` : `${releaseValue(h.release, lv.consensus)} <span class="tag">cons.</span>`
+            : `${releaseValue(h.release, h.expected)} <span class="tag">model</span>`;
+          const surprise = lv
+            ? lv.surprise === null ? `<span class="dim">—</span>` : `${h.release === "NFP" ? `${signed(lv.surprise, 0)}k` : `${signed(lv.surprise, 1)}%`}`
+            : `${signed(h.S, 2)}<span class="u">σ</span>`;
+          return `<tr${lv ? ' class="live"' : ""}><td>${shortDate(h.date)}${lv ? ' <span class="tag">live</span>' : ""}</td><td>${h.release}</td><td class="n">${releaseValue(h.release, h.actual)}</td>
+          <td class="n dim">${expected}</td><td class="n">${surprise}</td>
           ${bpCell(h, "SPY")}${bpCell(h, "QQQ")}${bpCell(h, "TLT")}
-          <td class="n">${h.etf.SPY?.volRatio != null ? fig(num(h.etf.SPY.volRatio, 1), "×") : "—"}</td></tr>`)
+          <td class="n">${h.etf.SPY?.volRatio != null ? fig(num(h.etf.SPY.volRatio, 1), "×") : "—"}</td></tr>`;
+        })
         .join("")}</tbody>
     </table></div>
-    <div class="foot row"><span>Expected = AR(1) model on first-release data, not market consensus (no free consensus history). Vol = first 30 min vs 10 normal days.</span>
+    <div class="foot row"><span>model = AR(1) expectation on first-release data, surprise in σ. live = measured by the event Workflow against the archived consensus, surprise in the release's units. Vol = first 30 min vs 10 normal days.</span>
       ${rows.length > 10 ? `<button type="button" class="link" data-expand>${expanded ? "Show fewer" : `Show all ${rows.length}`}</button>` : ""}</div>`;
 }

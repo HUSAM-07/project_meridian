@@ -118,5 +118,7 @@ td { padding: 9px 16px; border-bottom: 1px solid #1b1b1e; white-space: nowrap; }
 tbody tr:hover td { background: #17171a; }
 .n { text-align: right; }
 td.up { color: var(--up); } td.dn { color: var(--down); }
+.tag { font-size: 10px; color: var(--ink-faint); border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; margin-left: 2px; }
+tr.live .tag { color: var(--ink); border-color: var(--data); }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

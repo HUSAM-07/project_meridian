@@ -14,6 +14,8 @@
     }
   ],
   "r2_buckets": [{ "binding": "LAKE", "bucket_name": "meridian-lake" }],
+  // One instance per scheduled release: measures the market reaction (src/events.ts).
+  "workflows": [{ "name": "meridian-event", "binding": "EVENT_WORKFLOW", "class_name": "EventWorkflow" }],
   // The dashboard (apps/web, built to dist). The Worker only runs for the API, admin and health routes.
   "assets": {
     "directory": "../web/dist",

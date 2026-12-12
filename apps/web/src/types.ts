@@ -32,3 +32,18 @@ export interface HistoryRow {
   etf: Record<string, { r5m: number; volRatio: number | null }>;
 }
 export interface Research { generated: string; method: string; studies: Study[]; history: HistoryRow[] }
+
+export interface LiveReaction { symbol: string; r1m: number | null; r5m: number | null; r30m: number | null; r_close: number | null; rv30: number | null; rv30_ctrl: number | null }
+export interface LiveResult {
+  event_key: string;
+  release: string;
+  release_date: string;
+  scheduled_ts_utc: number;
+  consensus: number | null;
+  unit: string | null;
+  actual_published: number | null;
+  surprise: number | null;
+  status: string;
+  note: string | null;
+  reactions: LiveReaction[];
+}

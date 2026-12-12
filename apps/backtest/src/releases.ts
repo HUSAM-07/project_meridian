@@ -7,7 +7,7 @@
  * so later revisions never leak into the study.
  */
 import { join } from "node:path";
-import { FOMC_DECISIONS, FRED_RELEASES, fetchFred, fetchReleaseDates, nyToUtc } from "@meridian/data";
+import { FOMC_DECISIONS, HEADLINES, fetchFred, fetchReleaseDates, nyToUtc } from "@meridian/data";
 import { writeParquet } from "@meridian/lake";
 import { LAKE, args, requireEnv } from "./env.js";
 
@@ -27,12 +27,8 @@ interface ReleaseRow {
   prev_level: number;
 }
 
-const SPECS = [
-  // CPI headline: month-over-month % change of the seasonally adjusted index.
-  { release: "CPI", releaseId: FRED_RELEASES.CPI, series: "CPIAUCSL", headline: (l: number, p: number) => (l / p - 1) * 100 },
-  // Payrolls headline: change in nonfarm payrolls, thousands.
-  { release: "NFP", releaseId: FRED_RELEASES.EMPLOYMENT, series: "PAYEMS", headline: (l: number, p: number) => l - p },
-];
+// Headline definitions (series, formula) are shared with the live event Workflow: packages/data/src/headline.ts.
+const SPECS = (["CPI", "NFP"] as const).map((release) => ({ release, ...HEADLINES[release], headline: HEADLINES[release].compute }));
 
 for (const spec of SPECS.filter((s) => !only || s.release === only)) {
   const apiKey = requireEnv("FRED_API_KEY");
