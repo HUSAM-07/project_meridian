@@ -79,7 +79,7 @@ docs/learn/       curriculum modules (each linked to its code); docs/paper/ meth
 - `wrangler dev` for the crons and Workflows; vitest-pool-workers tests.
 
 ## Deployment notes (2026-12-12)
-- Live: `https://meridian.morrow-invitations.workers.dev` (D1 `meridian`, R2 `meridian-lake`, crons `15 */6 * * *` and `30 22 * * 1-5`).
+- Live: `https://meridian.shipwith.si` (Cloudflare Custom Domain; workers.dev disabled; D1 `meridian`, R2 `meridian-lake`, crons `15 */6 * * *` and `30 22 * * 1-5`).
 - **The FairEconomy feed returns HTTP 429 to Workers.** It sits behind Cloudflare and rate-limits Cloudflare's shared egress, while the same request from a normal IP succeeds. It also allows only a few requests per IP every few minutes. Approach:
   - The worker cron still tries every 6h (free, harmless).
   - The reliable path is an off-Cloudflare fetcher: `pnpm push:calendar` fetches once, with no retries, and POSTs the raw JSON to `/admin/ingest/calendar` (bearer `ADMIN_TOKEN`). The worker validates the payload with the same parser before writing.
