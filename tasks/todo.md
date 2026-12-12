@@ -10,12 +10,17 @@ Plan: [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) (v2, reconciled with merid
 - [x] Learn module 0: market structure, IEX vs SIP, UTC discipline
 - [x] Create D1 + R2, apply migrations, deploy worker, set ADMIN_TOKEN (2026-12-12)
 - [x] Calendar ingest endpoint + `pnpm push:calendar` (feed 429s Cloudflare egress)
-- [ ] Schedule `push:calendar` off-Cloudflare (every 6h)
+- [x] Schedule `push:calendar` off-Cloudflare: launchd agent `com.meridian.push-calendar` (00/06/12/18:20 local), installed 2026-12-12 via `scripts/install-calendar-agent.sh`; first run pushed 29 tracked events (16 with forecasts). Only runs while the Mac is on; missed slots run on wake
 - [x] FRED key set (worker secret + .env); live archivers stored 10 series / 71,785 obs to R2; local lake backfilled 2016→
 - [ ] Phase 6: ALFRED first-release for revisable macro series must chunk real-time windows (FRED caps 2,000 vintages/request)
 - [x] Alpaca keys; backfilled SPY/QQQ/IWM/TLT daily 2016→ (2,751 bars each, in-progress bar excluded)
 - [x] R1: real-data S/R vs null, no edge (pooled −0.5 pts, p = 0.63); see docs/paper/results-log.md
-- [ ] Pre-register R2 hypotheses (intraday, conditioning, speed/vol outcome) before running
+- [ ] Pre-register S/R follow-ups (intraday, conditioning, speed/vol outcome) before running
+- [x] 1-min bars SPY/QQQ/IWM/TLT 2016→ (bars_1m, ~7.3M minutes); point-in-time CPI/NFP release table (ALFRED), FOMC calendar
+- [x] R2 event study: vol 2.4–3.4×, CPI direction significant in sample (all ETFs), NFP→TLT ex-COVID
+- [x] R3/R4 walk-forward prediction: nothing beats baseline after Bonferroni; V1 ~90%+ = base rate
+- [ ] Robust (MAD) surprise σ variant for NFP (pre-register first)
+- [ ] Consensus surprise from the forward FairEconomy archive. **Decision 2026-12-12: stay free, no paid history.** Re-run R2–R4 with consensus surprise once ≥ 24 CPI + 24 NFP releases are archived (~2 years)
 - [ ] **User:** create AI Gateway (Phase 7)
 
 ## Phase 1 — Quant core

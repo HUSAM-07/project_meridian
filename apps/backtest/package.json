@@ -7,7 +7,10 @@
     "backfill": "tsx src/backfill.ts",
     "levels": "tsx src/levels.ts",
     "backtest": "tsx src/backtest.ts",
-    "push:calendar": "tsx src/pushCalendar.ts"
+    "push:calendar": "tsx src/pushCalendar.ts",
+    "releases": "tsx src/releases.ts",
+    "eventstudy": "tsx src/eventStudy.ts",
+    "predict": "tsx src/predict.ts"
   },
   "dependencies": {
     "@meridian/data": "workspace:*",

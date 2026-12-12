@@ -70,3 +70,27 @@ export function parseFred(seriesId: string, json: unknown): MacroObs[] {
 export async function fetchFred(q: FredQuery, fetchImpl: Fetch = fetch): Promise<MacroObs[]> {
   return parseFred(q.seriesId, await getJson(fredUrl(q), {}, fetchImpl));
 }
+
+/** FRED release ids used by MERIDIAN. */
+export const FRED_RELEASES = { CPI: 10, EMPLOYMENT: 50 } as const; // FOMC dates: see fomc.ts
+
+const DatesResp = z.object({ release_dates: z.array(z.object({ date: z.string() })) });
+
+/** Every date a release published (past and, with includeFuture, scheduled). Includes non-headline updates. */
+export async function fetchReleaseDates(
+  q: { releaseId: number; apiKey: string; from: string; includeFuture?: boolean },
+  fetchImpl: Fetch = fetch,
+): Promise<string[]> {
+  const p = new URLSearchParams({
+    release_id: String(q.releaseId),
+    api_key: q.apiKey,
+    file_type: "json",
+    realtime_start: q.from,
+    realtime_end: "9999-12-31",
+    include_release_dates_with_no_data: q.includeFuture ? "true" : "false",
+    sort_order: "asc",
+    limit: "10000",
+  });
+  const json = await getJson(`https://api.stlouisfed.org/fred/release/dates?${p}`, {}, fetchImpl);
+  return DatesResp.parse(json).release_dates.map((d) => d.date);
+}

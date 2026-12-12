@@ -13,7 +13,10 @@
     "backfill": "pnpm --filter @meridian/backtest backfill",
     "backtest": "pnpm --filter @meridian/backtest backtest",
     "levels": "pnpm --filter @meridian/backtest levels",
-    "push:calendar": "pnpm --filter @meridian/backtest push:calendar"
+    "push:calendar": "pnpm --filter @meridian/backtest push:calendar",
+    "releases": "pnpm --filter @meridian/backtest releases",
+    "eventstudy": "pnpm --filter @meridian/backtest eventstudy",
+    "predict": "pnpm --filter @meridian/backtest predict"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

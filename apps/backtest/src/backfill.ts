@@ -3,6 +3,7 @@
  *   pnpm backfill --bars [--symbols SPY,QQQ,IWM,TLT] [--from 2016-01-01]   (needs Alpaca keys)
  *   pnpm backfill --rates [--from-year 2016]                               (Treasury: no key; FRED: needs key)
  */
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { FRED_SERIES, fetchAlpacaBars, fetchFred, fetchTreasuryYear } from "@meridian/data";
 import { writeBars, writeParquet } from "@meridian/lake";
@@ -27,6 +28,24 @@ if (a.bars) {
   }
 }
 
+if (a.minute) {
+  // 1-minute bars incl. extended hours, partitioned symbol/year: bars_1m/symbol=SPY/year=2016/data.parquet
+  const symbols = String(a.symbols ?? "SPY,QQQ,IWM,TLT").split(",");
+  const auth = { keyId: requireEnv("ALPACA_KEY_ID"), secretKey: requireEnv("ALPACA_SECRET_KEY") };
+  const fromYear = Number(a["from-year"] ?? 2016);
+  const thisYear = new Date().getUTCFullYear();
+  for (const symbol of symbols) {
+    for (let y = fromYear; y <= thisYear; y++) {
+      const path = join(LAKE, "bars_1m", `symbol=${symbol}`, `year=${y}`, "data.parquet");
+      if (y < thisYear && existsSync(path) && !a.force) continue; // completed years are immutable
+      const end = y < thisYear ? `${y}-12-31T23:59:59Z` : new Date(Date.now() - 20 * 60_000).toISOString();
+      const bars = await fetchAlpacaBars({ symbol, timeframe: "1Min", start: `${y}-01-01T00:00:00Z`, end, auth, pageDelayMs: 350 });
+      await writeParquet(path, bars);
+      console.log(`${symbol} ${y}: ${bars.length} 1-min bars`);
+    }
+  }
+}
+
 if (a.rates) {
   const fromYear = Number(a["from-year"] ?? 2016);
   for (let y = fromYear; y <= new Date().getUTCFullYear(); y++) {
@@ -46,4 +65,4 @@ if (a.rates) {
   } else console.log("FRED_API_KEY not set: skipped FRED series.");
 }
 
-if (!a.bars && !a.rates) console.log("Usage: pnpm backfill --bars | --rates");
+if (!a.bars && !a.rates && !a.minute) console.log("Usage: pnpm backfill --bars | --minute | --rates");

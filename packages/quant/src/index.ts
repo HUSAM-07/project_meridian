@@ -9,3 +9,5 @@ export * from "./metrics.js";
 export * from "./levels.js";
 export * from "./levelEval.js";
 export * from "./synthetic.js";
+export * from "./eventstudy.js";
+export * from "./classify.js";

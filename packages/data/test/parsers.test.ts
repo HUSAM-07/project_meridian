@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fredUrl, normalizeTenor, parseFairEconomy, parseFigure, parseFred, parseTreasuryCsv, redact } from "../src/index.js";
+import { fredUrl, nyDate, nyToUtc, normalizeTenor, parseFairEconomy, parseFigure, parseFred, parseTreasuryCsv, redact } from "../src/index.js";
 
 describe("FairEconomy", () => {
   it("parses figures and units", () => {
@@ -51,5 +51,18 @@ describe("FRED", () => {
   });
   it("redacts keys", () => {
     expect(redact("https://x?series_id=A&api_key=secret123&x=1")).toBe("https://x?series_id=A&api_key=REDACTED&x=1");
+  });
+});
+
+describe("New York time", () => {
+  it("08:30 ET is 13:30 UTC in winter and 12:30 UTC in summer", () => {
+    expect(new Date(nyToUtc("2024-12-11", 8, 30)).toISOString()).toBe("2024-12-11T13:30:00.000Z");
+    expect(new Date(nyToUtc("2024-07-11", 8, 30)).toISOString()).toBe("2024-07-11T12:30:00.000Z");
+    // DST starts 2024-03-10: the week before and after differ by an hour in UTC
+    expect(new Date(nyToUtc("2024-03-08", 8, 30)).toISOString()).toBe("2024-03-08T13:30:00.000Z");
+    expect(new Date(nyToUtc("2024-03-12", 8, 30)).toISOString()).toBe("2024-03-12T12:30:00.000Z");
+  });
+  it("nyDate rolls over at New York midnight, not UTC midnight", () => {
+    expect(nyDate(Date.parse("2024-12-12T03:00:00Z"))).toBe("2024-12-11");
   });
 });

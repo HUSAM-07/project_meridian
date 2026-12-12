@@ -19,7 +19,7 @@ export interface AlpacaAuth {
 }
 
 export async function fetchAlpacaBars(
-  opts: { symbol: string; timeframe: "1Day" | "1Min" | "5Min" | "1Hour"; start: string; end?: string; auth: AlpacaAuth; feed?: "sip" | "iex" },
+  opts: { symbol: string; timeframe: "1Day" | "1Min" | "5Min" | "1Hour"; start: string; end?: string; auth: AlpacaAuth; feed?: "sip" | "iex"; pageDelayMs?: number },
   fetchImpl: Fetch = fetch,
 ): Promise<Bar[]> {
   const out: Bar[] = [];
@@ -43,6 +43,8 @@ export async function fetchAlpacaBars(
     const r = Resp.parse(json);
     for (const b of r.bars?.[opts.symbol] ?? []) out.push({ t: Date.parse(b.t), o: b.o, h: b.h, l: b.l, c: b.c, v: b.v });
     token = r.next_page_token;
+    // Basic plan allows 200 requests/min; a small delay keeps long pagination under it.
+    if (token && opts.pageDelayMs) await new Promise((res) => setTimeout(res, opts.pageDelayMs));
   } while (token);
   return out;
 }
